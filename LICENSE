@@ -19,18 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-本项目部分设计参考了以下 MIT 许可的开源项目，其版权声明一并保留：
-
-DSH-to-Figma — Copyright (c) 2026 Duoasa（MIT）
-https://github.com/Duoasa/DSH-to-Figma
-
-Figmote — Copyright (c) 2026 Duoasa（MIT）
-https://github.com/Duoasa/Figmote
-
-kkse7en/workbuddy-figma（MIT）
-https://github.com/kkse7en/workbuddy-figma
-
-详见 NOTICE。

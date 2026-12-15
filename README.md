@@ -33,6 +33,8 @@ https://github.com/XingChenwa/WorkBuddy-to-Figma
 若已安装，更新仓库目录并提醒我重新运行 Figma 插件即可。
 ```
 
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ed1b3086-6333-4e50-966f-2da1c2bc1518" />
+
 ## 安装
 
 需要三样东西：Node.js（≥ 18）、WorkBuddy 桌面版、Figma 桌面版。其中 Figma 必须用桌面客户端，网页版无法加载本地开发插件。
