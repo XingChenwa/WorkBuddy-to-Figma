@@ -3,13 +3,14 @@
 // 核心：把 use_figma（画 UI）、get_design_context（读回设计）等能力暴露给 WorkBuddy，
 // 从而打通「画 Figma → 读回设计 → LLM 生成代码」的闭环。
 
-import { readFileSync, existsSync, writeFileSync, mkdirSync, randomBytes } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Bridge } from './bridge.mjs'
-import { mcpToolList } from './catalog.mjs'
-import { projectIndex, projectMatch, readComponentSource, projectMappings, designDiff, codeConnectTemplate } from './project.mjs'
+import { Bridge } from './lib/bridge.mjs'
+import { mcpToolList } from './lib/catalog.mjs'
+import { projectIndex, projectMatch, readComponentSource, projectMappings, designDiff, codeConnectTemplate } from './lib/project.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const STATE_DIR = process.env.WORKBUDDY_FIGMA_STATE || join(homedir(), '.workbuddy', 'workbuddy-figma')
