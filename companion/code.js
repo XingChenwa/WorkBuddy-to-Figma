@@ -460,9 +460,9 @@ const PAIRING = globalThis.WORKBUDDY_FIGMA_PAIRING || { token: '', port: 3055 }
     }
 
     async _runReadOnly(args) {
-      const facade = this._facade(this.figma)
+      // 直接传原始 figma，避免 facade Proxy 在 Figma 沙盒里触发「inconsistent get」
       const run = new Function('figma', '"use strict"; return (async () => {' + args.code + '\n})()')
-      const value = await run(facade)
+      const value = await run(this.figma)
       return { readOnly: true, value: this._sanitize(value) }
     }
 
@@ -470,8 +470,8 @@ const PAIRING = globalThis.WORKBUDDY_FIGMA_PAIRING || { token: '', port: 3055 }
       const f = this.figma
       const builder = Builder.create(this, f)
       const run = new Function('figma', '$fig', 'wb', '"use strict"; return (async () => {' + (args.code || '') + '\n})()')
-      const facade = this._facade(f)
-      const value = await run(facade, builder.api, {
+      // 直接传原始 figma（不用 facade Proxy）；创建节点追踪由 builder.done() 的 created 列表负责
+      const value = await run(f, builder.api, {
         color(hex) {
           const m = /^#?([0-9a-f]{6})$/i.exec(hex)
           if (!m) throw new Error('Use a six-digit hex color like #FF0000')
@@ -540,6 +540,12 @@ const PAIRING = globalThis.WORKBUDDY_FIGMA_PAIRING || { token: '', port: 3055 }
         if (!node || typeof node !== 'object') return node
         return new Proxy(node, {
           get(target, key) {
+            // 对 Symbol 及序列化/内省相关的特殊 key，直接透传，避免 proxy 返回不一致导致
+            // 「inconsistent get」错误（Figma 沙盒在 postMessage/await/JSON.stringify 时会访问这些 key）
+            if (typeof key === 'symbol' || key === 'then' || key === 'toJSON' || key === 'toString' ||
+                key === 'valueOf' || key === 'constructor' || key === 'inspect') {
+              return Reflect.get(target, key, target)
+            }
             const v = target[key]
             if (key === 'then') return undefined
             if (typeof v === 'function') {
@@ -557,6 +563,12 @@ const PAIRING = globalThis.WORKBUDDY_FIGMA_PAIRING || { token: '', port: 3055 }
             }
             if (v && typeof v === 'object' && typeof v.type === 'string') return wrap(v)
             return v
+          },
+          getOwnPropertyDescriptor(target, key) {
+            // 与 get 保持一致，避免 get 返回包装对象而 descriptor 却指向原始值导致的 inconsistent
+            const desc = Reflect.getOwnPropertyDescriptor(target, key)
+            if (desc) desc.configurable = true
+            return desc
           },
           set(target, key, value) {
             if (/^(set|append|insert|remove|resize)/.test(String(key))) self.mutationEntered = true
@@ -688,51 +700,38 @@ const PAIRING = globalThis.WORKBUDDY_FIGMA_PAIRING || { token: '', port: 3055 }
     onWrite: () => {},
   })
 
-  figma.showUI(__html__, { width: 320, height: 140, themeColors: true })
+  figma.showUI(__html__, { width: 320, height: 160, themeColors: true })
 
-  const BASE = 'http://localhost:' + (PAIRING.port || 3055)
-  const TOKEN = PAIRING.token || ''
-  let connectionId = null
+  // 网络连接全部放到 ui.html（iframe）里做，避免 Figma 沙盒拦截 localhost fetch。
+  // code.js 只负责：① 把配对信息/文档元数据交给 ui.html；② 执行 ui.html 转来的工具请求。
 
-  async function api(path, body) {
-    const res = await fetch(BASE + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workbuddy-token': TOKEN },
-      body: JSON.stringify(body || {}),
-    })
-    return res.json()
-  }
+  // ① 把配对信息与文档元数据发给 ui.html，由它建立 bridge 连接
+  figma.ui.postMessage({
+    type: 'init',
+    token: PAIRING.token || '',
+    port: PAIRING.port || 3055,
+    fileKey: figma.fileKey || null,
+    name: figma.root ? figma.root.name : 'figma-doc',
+    version: '1.0.0',
+  })
 
-  async function connect() {
-    const meta = await api('/connect', { fileKey: figma.fileKey, name: figma.root.name, version: '1.0.0' })
-    if (meta.ok) connectionId = meta.connectionId
-    return meta
-  }
-
-  async function pollLoop() {
-    while (true) {
-      if (!connectionId) { await connect() }
+  // ② 监听 ui.html 转来的工具执行请求
+  figma.ui.onmessage = async (msg) => {
+    if (msg && msg.type === 'run') {
+      const { requestId, method, args } = msg
+      let result, error
       try {
-        const r = await api('/poll', { connectionId })
-        // bridge 的 poll 直接返回完整请求 payload（method + args + requestId）
-        if (r.method) {
-          const result = await runtime.run(r.method, r.args || {})
-          await api('/result', { requestId: r.requestId, result: result.result, error: result.error })
-        }
+        // runtime.run 返回 { ok, result } 或 { ok, error }
+        const out = await runtime.run(method, args || {})
+        result = out && out.result
+        error = out && out.error ? out.error : undefined
       } catch (e) {
-        // 连接中断，稍后重连
-        await new Promise((res) => setTimeout(res, 1000))
+        // 确保即使 run 抛异常也回传结果，避免 ui.html 的 poll 循环卡死、连接看似断开
+        error = (e && e.message) ? e.message : String(e)
       }
+      figma.ui.postMessage({ requestId, result, error })
     }
   }
-
-  // 启动
-  connect().then(() => {
-    figma.ui.postMessage({ type: 'status', text: '已连接 bridge' })
-    pollLoop()
-  }).catch(() => {
-    figma.ui.postMessage({ type: 'status', text: '连接失败，请检查 server.mjs 是否运行' })
-  })
 
   scope.WorkBuddyRuntime = Runtime
 })(globalThis)

@@ -21,7 +21,7 @@
     .dot.connected { background: var(--ok); }
     .dot.error { background: var(--danger); }
     h1 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-    #status { font-size: 12px; }
+    #status { font-size: 12px; word-break: break-all; }
     .hint { font-size: 11px; color: var(--text-secondary); margin-top: 12px; }
   </style>
 </head>
@@ -33,14 +33,127 @@
   <script>
     const dot = document.getElementById('dot')
     const text = document.getElementById('status-text')
-    window.onmessage = (event) => {
-      const msg = event.data.pluginMessage
-      if (!msg) return
-      if (msg.type === 'status') {
-        text.textContent = msg.text
-        dot.className = 'dot ' + (msg.text.includes('失败') ? 'error' : 'connected')
+
+    function setStatus(str, ok) {
+      text.textContent = str
+      dot.className = 'dot ' + (ok ? 'connected' : 'error')
+    }
+
+    // —— 网络层（在 iframe 里跑 fetch，避开沙盒对 localhost 的限制）——
+    let BASE = 'http://localhost:3055'
+    let TOKEN = ''
+    let connectionId = null
+    let DOC = { fileKey: null, name: 'figma-doc', version: '1.0.0' }
+
+    async function api(path, body) {
+      let res
+      try {
+        res = await fetch(BASE + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-workbuddy-token': TOKEN },
+          body: JSON.stringify(body || {}),
+        })
+      } catch (e) {
+        throw new Error('fetch 失败(' + path + '): ' + (e && e.message ? e.message : e))
+      }
+      const raw = await res.text()
+      let data
+      try { data = JSON.parse(raw) } catch { data = { raw: raw.slice(0, 200) } }
+      return data
+    }
+
+    async function connect() {
+      const meta = await api('/connect', { fileKey: DOC.fileKey, name: DOC.name, version: DOC.version })
+      if (meta.ok) connectionId = meta.connectionId
+      else throw new Error('connect 返回: ' + JSON.stringify(meta))
+      setStatus('已连接 WorkBuddy', true)
+      return meta
+    }
+
+    // 请求 code.js 执行一个工具，等待结果
+    function askPlugin(method, args) {
+      return new Promise((resolve) => {
+        const id = 'req-' + Math.random().toString(36).slice(2)
+        const handler = (event) => {
+          const msg = event.data.pluginMessage
+          if (!msg || msg.requestId !== id) return
+          window.removeEventListener('message', handler)
+          resolve(msg)
+        }
+        window.addEventListener('message', handler)
+        parent.postMessage({ pluginMessage: { type: 'run', requestId: id, method, args } }, '*')
+      })
+    }
+
+    async function pollLoop() {
+      while (true) {
+        if (!connectionId) {
+          try { await connect() } catch (e) { setStatus('连接失败: ' + e.message, false); await sleep(1500); continue }
+        }
+        try {
+          const r = await api('/poll', { connectionId })
+          // 连接已失效（如 bridge 超时清理了连接）：重置后重新 connect
+          if (r && r.ok === false) {
+            connectionId = null
+            await sleep(1000)
+            continue
+          }
+          if (r.method) {
+            // 把请求交给 code.js 执行，再回传结果
+            const res = await askPlugin(r.method, r.args || {})
+            await api('/result', {
+              requestId: r.requestId,
+              result: res.result,
+              error: res.error,
+            })
+          }
+        } catch (e) {
+          // 连接中断，稍后重连
+          connectionId = null
+          await sleep(1000)
+        }
       }
     }
+
+    // 心跳保活：即使空闲、poll 循环被 Figma 节流，也周期性轻量 ping，
+    // 刷新 bridge 侧的 lastActive，避免连接被 90s 空闲清理误删。
+    // 注意：不能与 pollLoop 的 /poll 冲突——这里用一个独立的轻量调用，
+    // 但 /poll 本身就是刷新 lastActive 的入口，所以直接复用 /health 会更好？
+    // 实际上 /poll 会阻塞到超时，不适合做心跳；改用「周期性补发 /connect」最稳。
+    async function keepaliveLoop() {
+      while (true) {
+        await sleep(20000) // 每 20s 一次
+        if (!connectionId) continue
+        try {
+          // 重新 connect 会刷新该连接（同 connectionId 不重复创建，仅刷新 lastActive）
+          const r = await api('/connect', { connectionId, fileKey: DOC.fileKey, name: DOC.name, version: DOC.version })
+          if (r && r.ok && r.connectionId && r.connectionId !== connectionId) {
+            // bridge 返回了新 id（旧的被清理），更新本地引用
+            connectionId = r.connectionId
+          }
+        } catch (e) {
+          // 心跳失败不用打断 pollLoop，pollLoop 自己会重连
+        }
+      }
+    }
+
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)) }
+
+    // 接收 code.js 发来的初始化信息（含 PAIRING 与文档元数据）和状态更新
+    window.addEventListener('message', (event) => {
+      const msg = event.data.pluginMessage
+      if (!msg) return
+      if (msg.type === 'init') {
+        BASE = 'http://localhost:' + (msg.port || 3055)
+        TOKEN = msg.token || ''
+        DOC = { fileKey: msg.fileKey || null, name: msg.name || 'figma-doc', version: msg.version || '1.0.0' }
+        setStatus('正在连接 ' + BASE + ' …', false)
+        pollLoop()
+        keepaliveLoop()
+      } else if (msg.type === 'status') {
+        setStatus(msg.text, !msg.text.includes('失败'))
+      }
+    })
   </script>
 </body>
 </html>
