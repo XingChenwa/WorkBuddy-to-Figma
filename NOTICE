@@ -19,10 +19,3 @@ Builder DSL、预算化读取、可回滚等设计。MCP 服务端层与 Figma �
 - 版权：Copyright (c) 2026 Duoasa
 
 同类「Agent 驱动 Figma」方案的启发。
-
-## kkse7en/workbuddy-figma
-
-- 项目：https://github.com/kkse7en/workbuddy-figma
-- 许可：MIT License
-
-同为 WorkBuddy 场景的参考实现。
