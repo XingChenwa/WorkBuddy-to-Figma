@@ -1,0 +1,25 @@
+{
+  "name": "workbuddy-figma",
+  "version": "1.0.0",
+  "description": "让 WorkBuddy 直接读写 Figma 画布：画 UI、读回设计、生成代码（本地插件 + MCP，无需官方 MCP 配额）",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "workbuddy-figma-install": "install.mjs"
+  },
+  "scripts": {
+    "install": "node install.mjs",
+    "selftest": "node selftest.mjs"
+  },
+  "keywords": [
+    "figma",
+    "figma-plugin",
+    "workbuddy",
+    "mcp",
+    "design-to-code",
+    "design-tool"
+  ]
+}

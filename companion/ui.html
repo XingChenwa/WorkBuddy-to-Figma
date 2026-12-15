@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    :root {
+      --bg: var(--figma-color-bg, #ffffff);
+      --text: var(--figma-color-text, #1e1e1e);
+      --text-secondary: var(--figma-color-text-secondary, #6b6b6b);
+      --accent: var(--figma-color-bg-brand, #0d99ff);
+      --ok: #30a46c;
+      --danger: #e5484d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, "Segoe UI", sans-serif;
+      font-size: 12px; color: var(--text); background: var(--bg);
+      padding: 16px; line-height: 1.6;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-secondary); }
+    .dot.connected { background: var(--ok); }
+    .dot.error { background: var(--danger); }
+    h1 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    #status { font-size: 12px; }
+    .hint { font-size: 11px; color: var(--text-secondary); margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>WorkBuddy to Figma</h1>
+  <div id="status"><span class="dot" id="dot"></span><span id="status-text">正在连接本地 bridge…</span></div>
+  <div class="hint">保持此窗口打开，WorkBuddy 才能读写当前画布。<br/>关掉即断开连接。</div>
+
+  <script>
+    const dot = document.getElementById('dot')
+    const text = document.getElementById('status-text')
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage
+      if (!msg) return
+      if (msg.type === 'status') {
+        text.textContent = msg.text
+        dot.className = 'dot ' + (msg.text.includes('失败') ? 'error' : 'connected')
+      }
+    }
+  </script>
+</body>
+</html>

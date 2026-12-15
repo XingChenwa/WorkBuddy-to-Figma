@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 WorkBuddy to Figma contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+本项目部分设计参考了以下 MIT 许可的开源项目，其版权声明一并保留：
+
+DSH-to-Figma — Copyright (c) 2026 Duoasa（MIT）
+https://github.com/Duoasa/DSH-to-Figma
+
+Figmote — Copyright (c) 2026 Duoasa（MIT）
+https://github.com/Duoasa/Figmote
+
+kkse7en/workbuddy-figma（MIT）
+https://github.com/kkse7en/workbuddy-figma
+
+详见 NOTICE。

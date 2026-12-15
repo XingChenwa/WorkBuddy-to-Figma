@@ -1,0 +1,28 @@
+# NOTICE
+
+本项目部分设计参考了以下开源项目，特此致谢并保留其版权声明：
+
+## DSH-to-Figma
+
+- 项目：https://github.com/Duoasa/DSH-to-Figma
+- 许可：MIT License
+- 版权：Copyright (c) 2026 Duoasa
+
+本项目参考了 DSH-to-Figma 的「MCP + 本地桥 + Figma 插件」链路思路，以及
+Builder DSL、预算化读取、可回滚等设计。MCP 服务端层与 Figma 插件为独立实现，
+未复制其源码文件。
+
+## Figmote
+
+- 项目：https://github.com/Duoasa/Figmote
+- 许可：MIT License
+- 版权：Copyright (c) 2026 Duoasa
+
+同类「Agent 驱动 Figma」方案的启发。
+
+## kkse7en/workbuddy-figma
+
+- 项目：https://github.com/kkse7en/workbuddy-figma
+- 许可：MIT License
+
+同为 WorkBuddy 场景的参考实现。
