@@ -2,7 +2,8 @@
 // 一键安装：生成配对 token、把 MCP server 写入 ~/.workbuddy/mcp.json、
 // 生成已配对的 Figma 插件到 ~/Documents/workbuddy-figma-plugin。
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, randomBytes, copyFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, readdirSync, statSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

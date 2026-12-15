@@ -8,7 +8,8 @@
   "documentAccess": "dynamic-page",
   "enablePrivatePluginApi": true,
   "networkAccess": {
-    "allowedDomains": ["http://localhost", "http://127.0.0.1"],
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:3055"],
     "reasoning": "Connect only to the local WorkBuddy bridge (localhost) that the user runs on their machine."
   },
   "permissions": ["teamlibrary"]
