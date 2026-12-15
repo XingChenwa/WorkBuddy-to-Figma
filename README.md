@@ -1,6 +1,8 @@
 <div align="center">
 
 # WorkBuddy to Figma
+<img width="2469" height="1446" alt="image" src="https://github.com/user-attachments/assets/ed1b3086-6333-4e50-966f-2da1c2bc1518" />
+
 
 **用 WorkBuddy 直接画 Figma 界面、读回设计、再生成贴合项目的代码。**
 
